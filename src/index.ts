@@ -52,7 +52,7 @@ class GitCliff extends Plugin {
       )
     }
 
-    const bumpedTag = await this.execGitCliff(["--bumped-version"])
+    const bumpedTag = await this.getBumpedTag(latestVersion)
     // Return only the version because git-cliff returns a tag name and release-it adds the prefix from `git.tagName`.
     const version = SEMVER_SUFFIX.exec(bumpedTag)?.[0]
     if (!version) throw new Error(`git-cliff returned "${bumpedTag}", which doesn't end in a semver version.`)
@@ -98,6 +98,22 @@ class GitCliff extends Plugin {
     await this.execGitCliff(["--tag", tag, "--output", output], { write: true })
     // Stage the file because the git plugin only stages tracked files unless `addUntrackedFiles` is set.
     await this.exec(["git", "add", "--", output])
+  }
+
+  private async getBumpedTag(latestVersion: string) {
+    try {
+      return await this.execGitCliff(["--bumped-version"])
+    } catch (error) {
+      // Match the warning that git-cliff prints before it fails because no tag matches its tag pattern.
+      // An update could change the wording, and then git-cliff's own error shows.
+      const hasNoMatchingTag = error instanceof Error && error.message.includes("No releases found")
+      if (!hasNoMatchingTag) throw error
+
+      throw new Error(
+        `No tag matches git-cliff's tag pattern, so there is no version to bump. If ${latestVersion} was already released, tag the commit that released it with a name that matches the pattern. Otherwise, pass an increment for the first release (e.g. "release-it -i minor").`,
+        { cause: error },
+      )
+    }
   }
 
   private changelogSectionArgs(tag?: string) {

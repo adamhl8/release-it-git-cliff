@@ -91,3 +91,50 @@ it("fails when package.json is ahead of the latest tag", async () => {
   expect(exitCode).toBe(1)
   expect(stderr).toContain("git-cliff picked 1.1.0, which is lower than the current version 2.0.0.")
 })
+
+it("fails when no tag matches tagPattern", async () => {
+  const { run } = await createRepo({
+    releaseItOptions: { plugins: { "release-it-git-cliff": { tagPattern: "^a@" } } },
+  })
+  await run`git commit --allow-empty -m ${"feat: add a feature"}`
+
+  const { stderr, exitCode } = await run`release-it --release-version`.nothrow()
+
+  expect(exitCode).toBe(1)
+  expect(stderr).toContain(
+    "No tag matches git-cliff's tag pattern, so there is no version to bump. If 1.0.0 was already",
+  )
+})
+
+it("--increment makes the first tag that matches tagPattern", async () => {
+  const { run } = await createRepo({
+    version: "0.0.0",
+    releaseItOptions: {
+      git: { tagName: `a@\${version}` },
+      plugins: { "release-it-git-cliff": { tagPattern: "^a@" } },
+    },
+  })
+  await run`git commit --allow-empty -m ${"feat: add a feature"}`
+
+  await run`release-it --ci --increment minor`
+  await run`git commit --allow-empty -m ${"fix: fix a bug"}`
+
+  const { stdout: tags } = await run`git tag --list ${"a@*"}`
+  const { stdout: nextVersion } = await run`release-it --release-version`
+
+  expect(tags).toBe("a@0.1.0")
+  expect(nextVersion).toBe("0.1.1")
+})
+
+it("shows git-cliff's error when the bumped version doesn't match tagPattern", async () => {
+  const { run } = await createRepo({
+    releaseItOptions: { plugins: { "release-it-git-cliff": { tagPattern: "^1" } } },
+  })
+  await run`git commit --allow-empty -m ${"feat!: change everything"}`
+
+  const { stderr, exitCode } = await run`release-it --release-version`.nothrow()
+
+  expect(exitCode).toBe(1)
+  // Match git-cliff's own wording, which an update could change.
+  expect(stderr).toContain("Next version (2.0.0) does not match the tag pattern")
+})
