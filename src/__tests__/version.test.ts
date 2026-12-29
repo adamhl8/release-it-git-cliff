@@ -92,6 +92,21 @@ it("fails when package.json is ahead of the latest tag", async () => {
   expect(stderr).toContain("git-cliff picked 1.1.0, which is lower than the current version 2.0.0.")
 })
 
+it("fails when the current version's tag doesn't match tagPattern", async () => {
+  const { run } = await createRepo({
+    releaseItOptions: { plugins: { "release-it-git-cliff": { tagPattern: "^a@" } } },
+  })
+  await run`git tag a@0.9.0`
+  await run`git commit --allow-empty -m ${"fix: fix a bug"}`
+
+  const { stderr, exitCode } = await run`release-it --release-version`.nothrow()
+
+  expect(exitCode).toBe(1)
+  expect(stderr).toContain(
+    "make sure the commit that released 1.0.0 has a tag. If you set `tagPattern`, the tag has to match it.",
+  )
+})
+
 it("fails when no tag matches tagPattern", async () => {
   const { run } = await createRepo({
     releaseItOptions: { plugins: { "release-it-git-cliff": { tagPattern: "^a@" } } },

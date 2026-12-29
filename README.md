@@ -144,6 +144,7 @@ If each package in your repo has its own version and tags, run release-it in the
 ```
 
 - `tagPattern` has to match the tags that `git.tagName` creates. It overrides `tag_pattern` in your git-cliff config.
+- For a package's first release, pass an increment, like `release-it -i minor`. See "Untagged versions" under [Limitations](#limitations).
 - By default, git-cliff only counts commits in the folder release-it runs in. When you set `includePaths`, list the package's own folder too. It adds to `include_paths` in your git-cliff config.
 - Paths in `includePaths` start at the root of the repo. Use `packages/shared/**`, because `packages/shared` and `../shared/**` don't match anything, and git-cliff doesn't warn you. `./**` matches the whole repo.
 - The commit a tag is on has to change something in `includePaths` (or in the package's folder if it isn't set), or git-cliff skips the tag. release-it's release commit does that when it updates the package's `package.json` or changelog, so don't turn off both, and don't set `git.commit` to `false`.

@@ -67,7 +67,7 @@ class GitCliff extends Plugin {
     // git-cliff bumps from the latest tag, and release-it's `latestVersion` comes from package.json when it has one.
     if (isLessThan(version, latestVersion)) {
       throw new Error(
-        `git-cliff picked ${version}, which is lower than the current version ${latestVersion}. git-cliff bumps from the latest git tag, so tag the commit that released ${latestVersion}.`,
+        `git-cliff picked ${version}, which is lower than the current version ${latestVersion}. git-cliff bumps from the latest git tag it can use, so make sure the commit that released ${latestVersion} has a tag. If you set \`tagPattern\`, the tag has to match it.`,
       )
     }
 
