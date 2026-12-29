@@ -1,6 +1,7 @@
+import fs from "node:fs/promises"
 import path from "node:path"
 
-import { copyFixture, minimalEnv, packPackage } from "@adamhl8/configs/test"
+import { copyFixture, minimalEnv } from "@adamhl8/configs/test"
 import bun from "bun"
 import { toMerged } from "es-toolkit"
 
@@ -10,13 +11,7 @@ import fixturePackageJson from "#__tests__/fixtures/repo/package.json" with { ty
 const ROOT = path.resolve(import.meta.dir, "../..")
 const FIXTURE = path.resolve(import.meta.dir, "fixtures/repo")
 
-let tarball = ""
-/** Builds and packs the plugin into the tarball that `createRepo` installs. */
-export const packPlugin = async () => {
-  tarball = await packPackage(ROOT)
-}
-
-// Put this repo's bins first so release-it runs the git-cliff devDependency.
+// Add this repo's bins so release-it runs the git-cliff devDependency.
 export const PATH = [path.join(ROOT, "node_modules/.bin"), process.env["PATH"]].join(path.delimiter)
 
 const env = minimalEnv({
@@ -38,19 +33,21 @@ interface RepoOptions {
 }
 
 /**
- * Copies the fixture into a temp git repo, installs the packed plugin, tags `${tagPrefix}${version}`, and returns the
- * dir and a shell bound to it.
+ * Copies the fixture into a temp git repo with the packed plugin installed, tags `${tagPrefix}${version}`, and returns
+ * the dir and a shell bound to it.
  */
 export const createRepo = async ({ version = "1.0.0", tagPrefix = "", releaseItOptions = {} }: RepoOptions = {}) => {
-  const { dir, run } = await copyFixture(FIXTURE, { prefix: "release-it-git-cliff-", shell: { env } })
+  const { dir, run } = await copyFixture(FIXTURE, { packageRoot: ROOT, shell: { env } })
+  // Link the release-it that was installed as the plugin's peer dependency.
+  // This repo's own release-it would load the plugin from the working tree instead of the packed one.
+  const peerBin = path.join(dir, "node_modules/release-it-git-cliff/node_modules/.bin/release-it")
+  await fs.symlink(peerBin, path.join(dir, "node_modules/.bin/release-it"))
+
   const packageJson = toMerged(fixturePackageJson, { version })
   await bun.write(path.join(dir, "package.json"), JSON.stringify(packageJson, undefined, 2))
   const config = toMerged(fixtureConfig, releaseItOptions)
   await bun.write(path.join(dir, ".release-it.json"), JSON.stringify(config, undefined, 2))
 
-  // Install before the first commit because release-it requires a clean working dir.
-  await run`npm install`
-  await run`npm install --save-dev ${tarball}`
   await run`git init -b main`
   await run`git add -A`
   await run`git commit -m ${"chore: initial commit"}`

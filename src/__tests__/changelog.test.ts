@@ -33,6 +33,7 @@ it("sets the release notes to the release's section", async () => {
   await run`release-it --ci`
 
   const { stdout: message } = await run`git log -1 --format=%B`
+
   expect(message).toContain("## v1.1.0")
   expect(message).toContain("- add a feature")
   expect(message).not.toContain("Unreleased")
@@ -51,7 +52,7 @@ it("--changelog with --no-increment prints the latest release", async () => {
 
 it("--no-increment sets the release notes to the latest release", async () => {
   // Write the notes outside the repo because an untracked file would fail release-it's clean working dir check.
-  const notesPath = path.join(await makeTempDir("release-it-git-cliff-"), "notes.md")
+  const notesPath = path.join(await makeTempDir(), "notes.md")
   const { run } = await createRepo({
     tagPrefix: "v",
     releaseItOptions: { hooks: { "after:release": `echo "\${changelog}" > ${notesPath}` } },
@@ -62,6 +63,7 @@ it("--no-increment sets the release notes to the latest release", async () => {
   await run`release-it --ci --no-increment`
 
   const notes = await bun.file(notesPath).text()
+
   expect(notes).toContain("## v1.1.0")
   expect(notes).toContain("- add a feature")
 })
@@ -73,6 +75,7 @@ it("writes the output file with the release's tag", async () => {
   await run`release-it --ci`
 
   const { stdout: changelog } = await run`git show HEAD:CHANGELOG.md`
+
   expect(changelog).toContain("## v1.1.0")
   expect(changelog).toContain("- add a feature")
 })
@@ -86,6 +89,7 @@ it("--no-increment doesn't rewrite the output file", async () => {
   await run`release-it --ci --no-increment`
 
   const changelog = await bun.file(path.join(dir, "CHANGELOG.md")).text()
+
   expect(changelog.match(/## v1\.1\.0/gv)).toHaveLength(1)
 })
 
@@ -101,6 +105,7 @@ it("commits changes from an after:release-it-git-cliff:beforeRelease hook", asyn
   await run`release-it --ci`
 
   const { stdout: changelog } = await run`git show HEAD:CHANGELOG.md`
+
   expect(changelog).toContain("- add a feature")
   expect(changelog).toContain("formatted")
 })

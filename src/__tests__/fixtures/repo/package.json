@@ -1,8 +1,5 @@
 {
   "name": "fixture",
   "version": "1.0.0",
-  "private": true,
-  "devDependencies": {
-    "release-it": "^21.1.0"
-  }
+  "private": true
 }
