@@ -1,3 +1,19 @@
+## [0.3.0](https://github.com/adamhl8/release-it-git-cliff/compare/v0.2.1..v0.3.0) - 2026-12-29
+
+### 🚀 Features
+
+- add tagPattern and includePaths options ([d02abc9](https://github.com/adamhl8/release-it-git-cliff/commit/d02abc97545b13b6dc03d4429439524246998756) by @adamhl8)
+
+### ✨ Improvements
+
+- explain which tags git-cliff can use ([38868b8](https://github.com/adamhl8/release-it-git-cliff/commit/38868b8243bad6826d158462fccf32134c222e1a) by @adamhl8)
+
+- explain when no tag matches the tag pattern ([4423726](https://github.com/adamhl8/release-it-git-cliff/commit/4423726167a809cde04034fbcc3e87000eec9cec) by @adamhl8)
+
+### ⚙️ Miscellaneous Tasks
+
+- _(deps)_ update dependencies ([424072e](https://github.com/adamhl8/release-it-git-cliff/commit/424072e52c8f0f7f99f0b9ec9905a55eef17fee9) by @adamhl8)
+
 ## [0.2.1](https://github.com/adamhl8/release-it-git-cliff/compare/v0.2.0..v0.2.1) - 2026-10-26
 
 ### ⚙️ Miscellaneous Tasks
