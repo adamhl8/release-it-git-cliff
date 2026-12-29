@@ -5,10 +5,17 @@ import { isLessThan, isPrerelease } from "verkit"
 const SEMVER_SUFFIX = /\d+\.\d+\.\d+(?:-[\d\-.A-Za-z]+)?(?:\+[\d\-.A-Za-z]+)?$/v
 
 interface GitCliffOptions {
-  /** A path or built-in config name which is passed to git-cliff's `--config`. Omit it to let git-cliff find the config. */
+  /**
+   * A path or built-in config name which is passed to git-cliff's `--config`. Omit it to let git-cliff find the config.
+   * A path is relative to the folder release-it runs in.
+   */
   config?: string
-  /** A path to write the changelog to, relative to the repo. Omit it to write no file. */
+  /** A path to write the changelog to, relative to the folder release-it runs in. Omit it to write no file. */
   output?: string
+  /** A regex for the tags that belong to this package, which is passed to git-cliff's `--tag-pattern`. */
+  tagPattern?: string
+  /** Globs for the files whose commits count, relative to the repo root. Each is passed to git-cliff's `--include-path`. */
+  includePaths?: string[]
 }
 
 class GitCliff extends Plugin {
@@ -17,7 +24,8 @@ class GitCliff extends Plugin {
 
   public override async init() {
     try {
-      await this.execGitCliff(["--version"])
+      // Run without the plugin's options because an invalid `tagPattern` or `includePaths` makes even `--version` fail.
+      await this.exec(["git-cliff", "--version"], { options: { write: false } })
     } catch (error) {
       throw new Error("git-cliff isn't installed or isn't on PATH.", { cause: error })
     }
@@ -102,8 +110,13 @@ class GitCliff extends Plugin {
 
   // Default `write` to `false` so the read-only runs still happen in `--dry-run`.
   private async execGitCliff(args: string[], { write = false } = {}) {
-    const configArgs = this.options.config ? ["--config", this.options.config] : []
-    return this.exec(["git-cliff", ...configArgs, ...args], { options: { write } })
+    const { config, tagPattern, includePaths = [] } = this.options
+    const optionArgs = [
+      config ? ["--config", config] : [],
+      tagPattern ? ["--tag-pattern", tagPattern] : [],
+      includePaths.flatMap((includePath) => ["--include-path", includePath]),
+    ].flat()
+    return this.exec(["git-cliff", ...optionArgs, ...args], { options: { write } })
   }
 }
 

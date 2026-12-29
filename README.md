@@ -15,6 +15,7 @@ A [release-it](https://github.com/release-it/release-it) plugin that uses [git-c
   - [Formatting the changelog file](#formatting-the-changelog-file)
   - [Release notes](#release-notes)
   - [Tag names](#tag-names)
+  - [Monorepos](#monorepos)
 - [Limitations](#limitations)
 
 <!-- tocstop -->
@@ -67,14 +68,16 @@ release-it --changelog # prints the unreleased changelog section
 {
   "plugins": {
     "release-it-git-cliff": {
-      "config": "cliff.toml", // (default: git-cliff's own lookup) A path to a git-cliff config file or the name of a built-in config (e.g. "keepachangelog"). Passed to git-cliff's `--config`.
-      "output": "CHANGELOG.md", // (default: none) The path to write the changelog to. If omitted, no file is written.
+      "config": "cliff.toml", // (default: git-cliff's own lookup) A path to a git-cliff config file or the name of a built-in config (e.g. "keepachangelog"). A path is relative to the folder release-it runs in. Passed to git-cliff's `--config`.
+      "output": "CHANGELOG.md", // (default: none) The path to write the changelog to. Relative to the folder release-it runs in. If omitted, no file is written.
+      "tagPattern": "^my-package@", // (default: git-cliff's `tag_pattern`, or all tags) A regex for the tags git-cliff looks at. Passed to git-cliff's `--tag-pattern`.
+      "includePaths": ["packages/my-package/**"], // (default: git-cliff's `include_paths`, or the folder release-it runs in) Globs for the files whose commits count, relative to the repo root. Passed to git-cliff's `--include-path`.
     },
   },
 }
 ```
 
-- Both options are optional. (`"release-it-git-cliff": {}` is also valid.)
+- All options are optional. (`"release-it-git-cliff": {}` is also valid.)
 - If `config` is omitted, git-cliff [finds its config the usual way](https://git-cliff.org/docs/configuration).
 
 ### Formatting the changelog file
@@ -118,7 +121,33 @@ The tag name comes from release-it's `git.tagName`:
   ```
 
 > [!TIP]
-> git-cliff bumps from the latest tag it finds. If you set release-it's `git.tagMatch`, set a matching [`tag_pattern`](https://git-cliff.org/docs/configuration/git#tag_pattern) in your git-cliff config so they both start from the same tag.
+> git-cliff bumps from the latest tag it finds. If you set release-it's `git.tagMatch`, set a matching `tagPattern` so they both start from the same tag. `tagMatch` is a glob and `tagPattern` is a regex, so `v*` becomes `^v`.
+
+### Monorepos
+
+If each package in your repo has its own version and tags, run release-it in the package's folder. Set `tagPattern` and `includePaths` so git-cliff only uses that package's tags and commits:
+
+```jsonc
+// packages/my-package/.release-it.json
+{
+  "git": {
+    "tagName": "my-package@${version}",
+  },
+  "plugins": {
+    "release-it-git-cliff": {
+      "output": "CHANGELOG.md",
+      "tagPattern": "^my-package@",
+      "includePaths": ["packages/my-package/**", "packages/shared/**"],
+    },
+  },
+}
+```
+
+- `tagPattern` has to match the tags that `git.tagName` creates. It overrides `tag_pattern` in your git-cliff config.
+- By default, git-cliff only counts commits in the folder release-it runs in. When you set `includePaths`, list the package's own folder too. It adds to `include_paths` in your git-cliff config.
+- Paths in `includePaths` start at the root of the repo. Use `packages/shared/**`, because `packages/shared` and `../shared/**` don't match anything, and git-cliff doesn't warn you. `./**` matches the whole repo.
+- The commit a tag is on has to change something in `includePaths`, or git-cliff skips the tag. release-it's release commit does that when it updates the package's `package.json` or changelog, so don't turn off both, and don't set `git.commit` to `false`.
+- git-cliff finds a `cliff.toml` at the root of the repo by itself, so you don't need `config` for it. If you do set `config`, use a path like `../../cliff.toml`. With a wrong path, git-cliff uses its default config, and you won't see a warning.
 
 ## Limitations
 

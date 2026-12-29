@@ -32,3 +32,16 @@ it("uses a built-in config by name", async () => {
 
   expect(stdout).toBe("1.0.1")
 })
+
+it("shows git-cliff's error for an invalid tagPattern", async () => {
+  const { run } = await createRepo({
+    releaseItOptions: { plugins: { "release-it-git-cliff": { tagPattern: "^a@(" } } },
+  })
+
+  const { stderr, exitCode } = await run`release-it --release-version`.nothrow()
+
+  expect(exitCode).toBe(1)
+  // Match git-cliff's own wording, which an update could change.
+  expect(stderr).toContain("regex parse error")
+  expect(stderr).not.toContain("git-cliff isn't installed")
+})

@@ -32,6 +32,17 @@ interface RepoOptions {
   releaseItOptions?: Record<string, unknown>
 }
 
+const writePackage = async (
+  packageDir: string,
+  packageJsonFields: Record<string, unknown>,
+  releaseItOptions: Record<string, unknown>,
+) => {
+  const packageJson = toMerged(fixturePackageJson, packageJsonFields)
+  await bun.write(path.join(packageDir, "package.json"), JSON.stringify(packageJson, undefined, 2))
+  const config = toMerged(fixtureConfig, releaseItOptions)
+  await bun.write(path.join(packageDir, ".release-it.json"), JSON.stringify(config, undefined, 2))
+}
+
 /**
  * Copies the fixture into a temp git repo with the packed plugin installed, tags `${tagPrefix}${version}`, and returns
  * the dir and a shell bound to it.
@@ -43,10 +54,7 @@ export const createRepo = async ({ version = "1.0.0", tagPrefix = "", releaseItO
   const peerBin = path.join(dir, "node_modules/release-it-git-cliff/node_modules/.bin/release-it")
   await fs.symlink(peerBin, path.join(dir, "node_modules/.bin/release-it"))
 
-  const packageJson = toMerged(fixturePackageJson, { version })
-  await bun.write(path.join(dir, "package.json"), JSON.stringify(packageJson, undefined, 2))
-  const config = toMerged(fixtureConfig, releaseItOptions)
-  await bun.write(path.join(dir, ".release-it.json"), JSON.stringify(config, undefined, 2))
+  await writePackage(dir, { version }, releaseItOptions)
 
   await run`git init -b main`
   await run`git add -A`
@@ -54,4 +62,40 @@ export const createRepo = async ({ version = "1.0.0", tagPrefix = "", releaseItO
   await run`git tag ${tagPrefix}${version}`
 
   return { dir, run }
+}
+
+const addMonorepoPackage = async (repoDir: string, name: string, version: string) => {
+  const packageDir = path.join(repoDir, "packages", name)
+  const releaseItOptions = {
+    git: { tagName: `${name}@\${version}` },
+    plugins: {
+      "release-it-git-cliff": {
+        output: "CHANGELOG.md",
+        tagPattern: `^${name}@`,
+        includePaths: [`packages/${name}/**`, "packages/shared/**"],
+      },
+    },
+  }
+  await writePackage(packageDir, { name, version }, releaseItOptions)
+  return packageDir
+}
+
+/** Adds `a@1.0.0` and `b@2.0.0`, which both include `packages/shared`, to a repo from `createRepo`. */
+export const createMonorepo = async () => {
+  const { dir, run } = await createRepo()
+  // Give `b` a different version so a test can tell when `a` bumps from the wrong tag.
+  const dirA = await addMonorepoPackage(dir, "a", "1.0.0")
+  const dirB = await addMonorepoPackage(dir, "b", "2.0.0")
+  await run`git add -A`
+  await run`git commit -m ${"chore: add packages"}`
+  await run`git tag a@1.0.0`
+  await run`git tag b@2.0.0`
+
+  const commitChange = async (folder: "a" | "b" | "shared", message: string) => {
+    await bun.write(path.join(dir, "packages", folder, "changes.txt"), message)
+    await run`git add -A`
+    await run`git commit -m ${message}`
+  }
+
+  return { dirA, dirB, run, commitChange }
 }
