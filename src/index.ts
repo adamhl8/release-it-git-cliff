@@ -95,7 +95,7 @@ class GitCliff extends Plugin {
     // Skip the file on a `--no-increment` rerun because the release already wrote it.
     // Passing `--tag` for an existing tag duplicates its section when there are newer commits.
     if (!output || !this.config.isIncrement) return
-    await this.execGitCliff(["--tag", tag, "--output", output], { write: true })
+    await this.execGitCliff(["--tag", tag], { output })
     // Stage the file because the git plugin only stages tracked files unless `addUntrackedFiles` is set.
     await this.exec(["git", "add", "--", output])
   }
@@ -124,15 +124,17 @@ class GitCliff extends Plugin {
     return [range, "--strip", "all"].flat(2 /* flatten our nested arg arrays */)
   }
 
-  // Default `write` to `false` so the read-only runs still happen in `--dry-run`.
-  private async execGitCliff(args: string[], { write = false } = {}) {
+  private async execGitCliff(args: string[], { output }: { output?: string } = {}) {
     const { config, tagPattern, includePaths = [] } = this.options
     const optionArgs = [
       config ? ["--config", config] : [],
       tagPattern ? ["--tag-pattern", tagPattern] : [],
       includePaths.flatMap((includePath) => ["--include-path", includePath]),
     ].flat()
-    return this.exec(["git-cliff", ...optionArgs, ...args], { options: { write } })
+    // Pass `-` for stdout because git-cliff writes to the `output` in its own config when `--output` is omitted.
+    const outputArgs = ["--output", output ?? "-"]
+    // Set `write` only when writing a file so the read-only runs still happen in `--dry-run`.
+    return this.exec(["git-cliff", ...optionArgs, ...args, ...outputArgs], { options: { write: output !== undefined } })
   }
 }
 

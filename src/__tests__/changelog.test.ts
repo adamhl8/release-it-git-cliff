@@ -51,7 +51,6 @@ it("--changelog with --no-increment prints the latest release", async () => {
 })
 
 it("--no-increment sets the release notes to the latest release", async () => {
-  // Write the notes outside the repo because an untracked file would fail release-it's clean working dir check.
   const notesPath = path.join(await makeTempDir(), "notes.md")
   const { run } = await createRepo({
     tagPrefix: "v",

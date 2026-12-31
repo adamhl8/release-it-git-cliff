@@ -79,6 +79,7 @@ release-it --changelog # prints the unreleased changelog section
 
 - All options are optional. (`"release-it-git-cliff": {}` is also valid.)
 - If `config` is omitted, git-cliff [finds its config the usual way](https://git-cliff.org/docs/configuration).
+- The plugin ignores `output` in your git-cliff config. To write a changelog file, set the plugin's own `output`.
 
 ### Formatting the changelog file
 
