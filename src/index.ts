@@ -18,7 +18,7 @@ interface GitCliffOptions {
   /** A regex for the tags that belong to this package, which is passed to git-cliff's `--tag-pattern`. */
   tagPattern?: string
   /** Globs for the files whose commits count, relative to the repo root. Each is passed to git-cliff's `--include-path`. */
-  includePaths?: string[]
+  includePaths?: string | string[]
 }
 
 class GitCliff extends Plugin {
@@ -136,11 +136,11 @@ class GitCliff extends Plugin {
     args: string[],
     { output, env = process.env }: { output?: string; env?: NodeJS.ProcessEnv } = {},
   ) {
-    const { config, tagPattern, includePaths = [] } = this.options
+    const { config, tagPattern, includePaths } = this.options
     const optionArgs = [
       config ? ["--config", config] : [],
       tagPattern ? ["--tag-pattern", tagPattern] : [],
-      includePaths.flatMap((includePath) => ["--include-path", includePath]),
+      [includePaths].flat().flatMap((includePath) => (includePath ? ["--include-path", includePath] : [])),
     ].flat()
     // Pass `-` for stdout because git-cliff writes to the `output` in its own config when `--output` is omitted.
     const outputArgs = ["--output", output ?? "-"]

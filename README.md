@@ -71,7 +71,7 @@ release-it --changelog # prints the unreleased changelog section
       "config": "cliff.toml", // (default: git-cliff's own lookup) A path to a git-cliff config file or the name of a built-in config (e.g. "keepachangelog"). A path is relative to the folder release-it runs in. Passed to git-cliff's `--config`.
       "output": "CHANGELOG.md", // (default: none) The path to write the changelog to. Relative to the folder release-it runs in. If omitted, no file is written.
       "tagPattern": "^my-package@", // (default: git-cliff's `tag_pattern`, or all tags) A regex for the tags git-cliff looks at. Passed to git-cliff's `--tag-pattern`.
-      "includePaths": ["packages/my-package/**"], // (default: git-cliff's `include_paths`, or the folder release-it runs in) Globs for the files whose commits count, relative to the repo root. Passed to git-cliff's `--include-path`.
+      "includePaths": ["packages/my-package/**"], // (default: git-cliff's `include_paths`, or the folder release-it runs in) A glob, or a list of globs, for the files whose commits count, relative to the repo root. Passed to git-cliff's `--include-path`.
     },
   },
 }
@@ -80,6 +80,13 @@ release-it --changelog # prints the unreleased changelog section
 - All options are optional. (`"release-it-git-cliff": {}` is also valid.)
 - If `config` is omitted, git-cliff [finds its config the usual way](https://git-cliff.org/docs/configuration).
 - The plugin ignores `output` in your git-cliff config. To write a changelog file, set the plugin's own `output`.
+- You can also pass options on the command line, where they replace the ones in your release-it config:
+
+  ```sh
+  release-it '--plugins.release-it-git-cliff.includePaths=packages/my-package/**'
+  ```
+
+  To pass more than one path, repeat the option. The quotes keep your shell from expanding the glob.
 
 ### Formatting the changelog file
 
