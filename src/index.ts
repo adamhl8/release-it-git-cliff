@@ -1,8 +1,11 @@
+import process from "node:process"
+
 import type { IncrementOptions } from "release-it"
 import { Plugin } from "release-it"
 import { isLessThan, isPrerelease } from "verkit"
 
 const SEMVER_SUFFIX = /\d+\.\d+\.\d+(?:-[\d\-.A-Za-z]+)?(?:\+[\d\-.A-Za-z]+)?$/v
+const EMPTY_CHANGELOG_TEXT = "No commits to list."
 
 interface GitCliffOptions {
   /**
@@ -75,7 +78,9 @@ class GitCliff extends Plugin {
   }
 
   public override async getChangelog() {
-    return this.execGitCliff(this.changelogSectionArgs())
+    const changelog = await this.generateSection()
+    // Return a sentence for an empty section because release-it uses the git plugin's commit list when this is empty.
+    return changelog || EMPTY_CHANGELOG_TEXT
   }
 
   public override bump(version: string) {
@@ -88,7 +93,7 @@ class GitCliff extends Plugin {
     const tag = this.config.getContext("tagName") ?? this.version
 
     // GitHub and GitLab use `changelog` as the release notes when `releaseNotes` is unset.
-    const changelog = await this.execGitCliff(this.changelogSectionArgs(tag))
+    const changelog = await this.generateSection(tag)
     this.config.setContext({ changelog })
 
     const { output } = this.options
@@ -116,15 +121,21 @@ class GitCliff extends Plugin {
     }
   }
 
-  private changelogSectionArgs(tag?: string) {
+  private async generateSection(tag?: string) {
     const tagArgs = tag ? ["--tag", tag] : []
     // Use `--latest` on a `--no-increment` rerun because HEAD is already tagged, so `--unreleased` finds no commits.
     const range = this.config.isIncrement ? ["--unreleased", tagArgs] : ["--latest"]
     // Strip the header and footer because they don't belong in a preview or release notes.
-    return [range, "--strip", "all"].flat(2 /* flatten our nested arg arrays */)
+    const args = [range, "--strip", "all"].flat(2 /* flatten our nested arg arrays */)
+    // Hide git-cliff's logs because `exec` returns stderr when stdout is empty.
+    // Hide Node's warnings too because git-cliff's npm package starts it with Node.
+    return this.execGitCliff(args, { env: { ...process.env, RUST_LOG: "error", NODE_NO_WARNINGS: "1" } })
   }
 
-  private async execGitCliff(args: string[], { output }: { output?: string } = {}) {
+  private async execGitCliff(
+    args: string[],
+    { output, env = process.env }: { output?: string; env?: NodeJS.ProcessEnv } = {},
+  ) {
     const { config, tagPattern, includePaths = [] } = this.options
     const optionArgs = [
       config ? ["--config", config] : [],
@@ -134,7 +145,9 @@ class GitCliff extends Plugin {
     // Pass `-` for stdout because git-cliff writes to the `output` in its own config when `--output` is omitted.
     const outputArgs = ["--output", output ?? "-"]
     // Set `write` only when writing a file so the read-only runs still happen in `--dry-run`.
-    return this.exec(["git-cliff", ...optionArgs, ...args, ...outputArgs], { options: { write: output !== undefined } })
+    return this.exec(["git-cliff", ...optionArgs, ...args, ...outputArgs], {
+      options: { write: output !== undefined, env },
+    })
   }
 }
 

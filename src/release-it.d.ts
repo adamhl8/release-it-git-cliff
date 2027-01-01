@@ -19,7 +19,10 @@ declare module "release-it" {
   class Plugin {
     protected readonly options: Readonly<Record<string, unknown>>
     protected readonly config: Config
-    protected exec(command: string | string[], opts?: { options?: { write?: boolean } }): Promise<string>
+    protected exec(
+      command: string | string[],
+      opts?: { options?: { write?: boolean; env?: NodeJS.ProcessEnv } },
+    ): Promise<string>
     public init(): Promise<void> | void
     public getChangelog(latestVersion: string): Promise<string | undefined> | string | undefined
     public getIncrementedVersionCI(options: IncrementOptions): Promise<string | undefined> | string | undefined

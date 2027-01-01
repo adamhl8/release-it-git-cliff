@@ -79,6 +79,18 @@ it("a release leaves the file from git-cliff's own output setting alone", async 
   expect(await bun.file(cliffOutputPath).text()).toBe("untouched")
 })
 
+it("shows git-cliff's error for an invalid changelog template", async () => {
+  const { dir, run } = await createRepo()
+  await bun.write(path.join(dir, "cliff.toml"), '[changelog]\nbody = "{{ missing.field }}"')
+  await run`git commit -am ${"feat: add a feature"}`
+
+  const { stderr, exitCode } = await run`release-it --changelog`.nothrow()
+
+  expect(exitCode).toBe(1)
+  // Match git-cliff's own wording, which an update could change.
+  expect(stderr).toContain("`missing.field` not found in context")
+})
+
 it("shows git-cliff's error for an invalid tagPattern", async () => {
   const { run } = await createRepo({
     releaseItOptions: { plugins: { "release-it-git-cliff": { tagPattern: "^a@(" } } },

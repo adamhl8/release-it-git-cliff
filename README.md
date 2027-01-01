@@ -104,6 +104,8 @@ When `github.releaseNotes` (or `gitlab.releaseNotes`) isn't set, release-it uses
 
 `${changelog}` is also available anywhere else release-it expands templates, like hooks or `git.commitMessage`.
 
+If git-cliff generates an empty section, the release notes are empty too, and `release-it --changelog` prints `No commits to list.` If you use `${changelog}` in `git.commitMessage`, add some text of your own, because git doesn't accept an empty message.
+
 ### Tag names
 
 The plugin gives git-cliff the tag name release-it is going to create, so the changelog heading always matches the tag (e.g. `## v1.2.0`).

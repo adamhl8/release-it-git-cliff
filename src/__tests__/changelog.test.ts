@@ -10,6 +10,11 @@ setDefaultTimeout(30_000)
 
 const writeOutput = { plugins: { "release-it-git-cliff": { output: "CHANGELOG.md" } } }
 
+const matchNoCommits = {
+  git: { tagName: `a@\${version}` },
+  plugins: { "release-it-git-cliff": { tagPattern: "^a@", includePaths: ["packages/a/**"] } },
+}
+
 it("--changelog prints the unreleased changelog", async () => {
   const { run } = await createRepo()
   await run`git commit --allow-empty -m ${"feat: add a feature"}`
@@ -65,6 +70,37 @@ it("--no-increment sets the release notes to the latest release", async () => {
 
   expect(notes).toContain("## v1.1.0")
   expect(notes).toContain("- add a feature")
+})
+
+it("--changelog says when there are no commits to list", async () => {
+  const { run } = await createRepo({ version: "0.0.0", releaseItOptions: matchNoCommits })
+
+  const { stdout } = await run`release-it --changelog`
+
+  expect(stdout.trim()).toBe("No commits to list.")
+})
+
+it("--changelog leaves out Node's warnings when there are no commits to list", async () => {
+  const { run } = await createRepo({ version: "0.0.0", releaseItOptions: matchNoCommits })
+
+  // Set both variables because Node prints a warning for that combination.
+  const { stdout } = await run`FORCE_COLOR=1 NO_COLOR=1 release-it --changelog`
+
+  expect(stdout.trim()).toBe("No commits to list.")
+})
+
+it("the release notes are empty when there are no commits to list", async () => {
+  const notesPath = path.join(await makeTempDir(), "notes.md")
+  const { run } = await createRepo({
+    version: "0.0.0",
+    releaseItOptions: { ...matchNoCommits, hooks: { "after:release": `echo "\${changelog}" > ${notesPath}` } },
+  })
+
+  await run`release-it --ci -i minor`
+
+  const notes = await bun.file(notesPath).text()
+
+  expect(notes.trim()).toBe("")
 })
 
 it("writes the output file with the release's tag", async () => {
