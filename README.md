@@ -154,7 +154,7 @@ If each package in your repo has its own version and tags, run release-it in the
 ```
 
 - `tagPattern` has to match the tags that `git.tagName` creates. It overrides `tag_pattern` in your git-cliff config.
-- For a package's first release, pass an increment, like `release-it -i minor`. See "Untagged versions" under [Limitations](#limitations).
+- For a package's first release, pass an increment, like `release-it -i minor`, or set git-cliff's `initial_tag`. See "Untagged versions" under [Limitations](#limitations).
 - By default, git-cliff only counts commits in the folder release-it runs in. When you set `includePaths`, list the package's own folder too. It adds to `include_paths` in your git-cliff config.
 - Paths in `includePaths` start at the root of the repo. Use `packages/shared/**`, because `packages/shared` and `../shared/**` don't match anything, and git-cliff doesn't warn you. `./**` matches the whole repo.
 - The commit a tag is on has to change something in `includePaths` (or in the package's folder if it isn't set), or git-cliff skips the tag. release-it's release commit does that when it updates the package's `package.json` or changelog, so don't turn off both, and don't set `git.commit` to `false`.
@@ -165,7 +165,10 @@ If each package in your repo has its own version and tags, run release-it in the
 - **Prereleases:** git-cliff's version bumping has no prerelease support, so prereleases need an explicit increment.
   - `--preRelease` needs `-i`: `release-it -i minor --preRelease=beta`
   - If your latest version is a prerelease, pass `-i` for the next release too: `release-it -i minor`
-- **Untagged versions:** git-cliff bumps from your latest git tag, while release-it reads the current version from `package.json`. If your `package.json` version doesn't have a matching tag (or there are no tags at all), the plugin throws an error, unless you're at 0.0.0 and have no tags yet: then the first release is 0.1.0. To fix the error, tag the commit that released your `package.json` version (e.g. `git tag v1.0.0 <commit>`). In CI, make sure the tags and the full history are fetched.
-  - With `tagPattern` (or `tag_pattern` in your git-cliff config), you get an error when no tag matches it, like when a package in a monorepo has never been released. Pass an increment for the first release. For example, `release-it -i minor` goes from 0.0.0 to 0.1.0.
+- **Untagged versions:** git-cliff bumps from your latest git tag, while release-it reads the current version from `package.json`. If your `package.json` version doesn't have a matching tag, the plugin usually throws an error. To fix the error, tag the commit that released that version (e.g. `git tag v1.0.0 <commit>`). In CI, make sure the tags and the full history are fetched.
+  - If you've never released, git-cliff picks 0.1.0 (or its `initial_tag`) as the first version. If that isn't higher than the version in `package.json`, pass an increment instead, like `release-it -i minor`.
+  - With `tagPattern` (or `tag_pattern` in your git-cliff config), the first version has to match the pattern too. 0.1.0 doesn't match a pattern with a prefix, like `^my-package@`, so you get an error when a package has never been released. For the first release, do one of these:
+    - Pass an increment. For example, `release-it -i minor` goes from 0.0.0 to 0.1.0.
+    - Set git-cliff's [`initial_tag`](https://git-cliff.org/docs/configuration/bump#initial_tag) to the full name of the first tag, like `my-package@0.1.0`. Its version has to be higher than the one in `package.json`. If your packages share a git-cliff config, set `initial_tag` for each package with an environment variable instead: `GIT_CLIFF__BUMP__INITIAL_TAG=my-package@0.1.0 release-it`. You can leave `initial_tag` set, because git-cliff only uses it when no tag matches.
   - If you switch a released package to new tag names, tag its last release with the new name (e.g. `git tag my-package@1.0.0 <commit>`). In a monorepo, that commit has to change something in `includePaths`, or in the package's folder if `includePaths` isn't set.
 - **Nothing to release:** If none of your commits since the latest tag bump the version, the plugin throws an error. Pass `-i` if you want to release anyway.
