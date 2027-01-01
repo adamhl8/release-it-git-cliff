@@ -1,3 +1,19 @@
+## [0.4.0](https://github.com/adamhl8/release-it-git-cliff/compare/v0.3.0..v0.4.0) - 2027-01-01
+
+### 🚀 Features
+
+- accept a single path in includePaths ([1c6c865](https://github.com/adamhl8/release-it-git-cliff/commit/1c6c865fa6742672b4686821f0ad041e0f2ecdc4) by @adamhl8)
+
+### 🐛 Bug Fixes
+
+- keep git-cliff's logs out of an empty changelog ([59d8464](https://github.com/adamhl8/release-it-git-cliff/commit/59d846475ae8b67d754928116c1f741560dc08a6) by @adamhl8)
+
+- leave the file from git-cliff's output setting alone ([e25da01](https://github.com/adamhl8/release-it-git-cliff/commit/e25da01acec2487cd5e6c389430e6d0cc97ac9f8) by @adamhl8)
+
+### 📚 Documentation
+
+- explain first releases with git-cliff's initial_tag ([5f8bdac](https://github.com/adamhl8/release-it-git-cliff/commit/5f8bdaccb05361e7b80b0645bc70da1ee5b155db) by @adamhl8)
+
 ## [0.3.0](https://github.com/adamhl8/release-it-git-cliff/compare/v0.2.1..v0.3.0) - 2026-12-29
 
 ### 🚀 Features
